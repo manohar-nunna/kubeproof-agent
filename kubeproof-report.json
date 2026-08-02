@@ -1,0 +1,44 @@
+{
+  "apiVersion": "safety.kubeproof.io/v1alpha1",
+  "findings": [
+    {
+      "code": "FIELD_REMOVED",
+      "evidence": {
+        "presentIn": [
+          "kubeproof-e2e/Widget/legacy-widget"
+        ],
+        "version": "v1"
+      },
+      "message": "$.spec.legacyMode is removed from the schema in version v1; a later write may prune data.",
+      "path": "$.spec.legacyMode",
+      "resources": [
+        "kubeproof-e2e/Widget/legacy-widget"
+      ],
+      "severity": "blocker"
+    },
+    {
+      "code": "REQUIRED_FIELD_ADDED",
+      "evidence": {
+        "missingIn": [
+          "kubeproof-e2e/Widget/legacy-widget"
+        ],
+        "version": "v1"
+      },
+      "message": "$.spec.size becomes required without a default in version v1.",
+      "path": "$.spec.size",
+      "resources": [
+        "kubeproof-e2e/Widget/legacy-widget"
+      ],
+      "severity": "blocker"
+    }
+  ],
+  "kind": "ProofReport",
+  "metadata": {
+    "crd": "widgets.example.com",
+    "proposedGeneration": "379fdd560186"
+  },
+  "resourcesEvaluated": 2,
+  "riskScore": 70,
+  "summary": "BLOCK: evaluated 2 live resource(s); found 2 blocker(s) and 0 warning(s).",
+  "verdict": "BLOCK"
+}

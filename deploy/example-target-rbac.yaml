@@ -1,0 +1,27 @@
+# KubeProof deliberately gets no wildcard read permission. Grant only the
+# custom resources an assessment is allowed to sample.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubeproof-example-target-reader
+rules:
+  - apiGroups:
+      - example.com
+    resources:
+      - widgets
+    verbs:
+      - get
+      - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubeproof-example-target-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubeproof-example-target-reader
+subjects:
+  - kind: ServiceAccount
+    name: kubeproof-agent
+    namespace: kubeproof-system

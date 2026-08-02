@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kubeproof-agent"
+version = "0.1.0"
+description = "Proof-before-change safety agent for Kubernetes CRD upgrades"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "KubeProof contributors" }]
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+kubeproof = "kubeproof.cli:main"
+kubeproof-agent = "kubeproof.agent:main"
+
+[tool.setuptools.packages.find]
+include = ["kubeproof*"]

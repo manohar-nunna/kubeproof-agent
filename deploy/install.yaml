@@ -1,0 +1,149 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeproof-system
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: changeassessments.safety.kubeproof.io
+spec:
+  group: safety.kubeproof.io
+  scope: Namespaced
+  names:
+    plural: changeassessments
+    singular: changeassessment
+    kind: ChangeAssessment
+    shortNames:
+      - proof
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Verdict
+          type: string
+          jsonPath: .status.verdict
+        - name: Risk
+          type: integer
+          jsonPath: .status.riskScore
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required:
+                - proposedCRD
+              properties:
+                proposedCRD:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                samples:
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                liveSampleLimit:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                  default: 10000
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubeproof-agent
+  namespace: kubeproof-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubeproof-agent
+rules:
+  - apiGroups:
+      - safety.kubeproof.io
+    resources:
+      - changeassessments
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - safety.kubeproof.io
+    resources:
+      - changeassessments/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
+      - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubeproof-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubeproof-agent
+subjects:
+  - kind: ServiceAccount
+    name: kubeproof-agent
+    namespace: kubeproof-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeproof-agent
+  namespace: kubeproof-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kubeproof-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kubeproof-agent
+    spec:
+      serviceAccountName: kubeproof-agent
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: ghcr.io/replace-me/kubeproof-agent:0.1.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --interval=15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi

@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeproof-e2e
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: legacy-widget
+  namespace: kubeproof-e2e
+spec:
+  legacyMode: compat
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: compliant-widget
+  namespace: kubeproof-e2e
+spec:
+  size: 2
