@@ -12,6 +12,29 @@ resources, and returns one of three results:
 KubeProof is read-only for target CRDs and resources. It never applies the
 proposed CRD.
 
+## Why use it
+
+Kubernetes can accept a CRD update that later rejects an existing object or
+prunes a populated field. KubeProof checks the proposed schema against live
+objects before the change reaches the cluster.
+
+Typical uses:
+
+- block an unsafe operator or Helm upgrade in CI
+- review storage-version changes before a migration
+- identify the exact objects that need remediation
+- keep a JSON compatibility report with release artifacts
+
+## Is this an AI agent?
+
+KubeProof is a deterministic Kubernetes safety agent, not a generative-AI
+system. The controller watches `ChangeAssessment` resources, collects evidence,
+runs compatibility checks, and writes the result back to Kubernetes.
+
+The term agent refers to that autonomous reconciliation loop. No model API,
+prompt, or external inference service is required. This keeps release decisions
+repeatable and auditable.
+
 ## Checks
 
 - CRD identity, scope, kind, and plural changes
@@ -29,9 +52,11 @@ proposed CRD.
 Requirements: Python 3.11 or later and PyYAML.
 
 ```bash
-python3 -m pip install -e .
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
 
-python3 -m kubeproof assess \
+python -m kubeproof assess \
   --current examples/current-crd.json \
   --proposed examples/proposed-crd.json \
   --resources examples/resources.json
@@ -40,7 +65,7 @@ python3 -m kubeproof assess \
 The report is printed immediately. Use JSON when the result is consumed by CI:
 
 ```bash
-python3 -m kubeproof assess \
+python -m kubeproof assess \
   --current examples/current-crd.json \
   --proposed examples/proposed-crd.json \
   --resources examples/resources.json \
@@ -51,7 +76,7 @@ python3 -m kubeproof assess \
 Assess a CRD from the active cluster:
 
 ```bash
-python3 -m kubeproof assess \
+python -m kubeproof assess \
   --live widgets.example.com \
   --proposed proposed-crd.yaml
 ```
@@ -106,6 +131,10 @@ creates two resources and checks both a safe and a breaking upgrade.
 Load the local image into Minikube:
 
 ```bash
+minikube start \
+  --driver=podman \
+  --container-runtime=containerd
+
 podman build -t localhost/kubeproof-agent:e2e .
 podman save --format oci-archive \
   -o /tmp/kubeproof-agent.tar \
